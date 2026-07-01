@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Deudas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-4 md:p-8 min-h-screen">
+
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Gestor Inteligente de Deudas</h1>
+        <p class="text-gray-500 mb-8">Controla tus obligaciones bancarias y calcula tu carga mensual.</p>
+
+        <!-- RESUMEN -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            <div class="bg-indigo-600 rounded-2xl p-6 text-white shadow-lg">
+                <p class="text-indigo-200 text-sm">Total Deuda Acumulada</p>
+                <h2 id="totalDeuda" class="text-4xl font-bold">S/ 0.00</h2>
+            </div>
+            <div class="bg-emerald-600 rounded-2xl p-6 text-white shadow-lg">
+                <p class="text-emerald-200 text-sm">Carga Mensual Total</p>
+                <h2 id="totalMensual" class="text-4xl font-bold">S/ 0.00</h2>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- FORMULARIO -->
+            <div class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-gray-200 h-fit">
+                <h3 class="font-bold text-gray-700 mb-4">Registrar nueva deuda</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase">Entidad / Banco</label>
+                        <input type="text" id="banco" placeholder="Ej: BCP, BBVA" class="w-full mt-1 p-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase">Monto Total (S/)</label>
+                        <input type="number" id="monto" class="w-full mt-1 p-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase">Nº Cuotas</label>
+                        <input type="number" id="cuotas" class="w-full mt-1 p-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase">Tasa Interés Mensual (%)</label>
+                        <input type="number" id="tasa" step="0.01" value="3.5" class="w-full mt-1 p-2 border rounded-lg">
+                    </div>
+                    <button onclick="agregarDeuda()" class="w-full bg-indigo-600 text-white py-2 rounded-lg font-bold hover:bg-indigo-700">Agregar Deuda</button>
+                </div>
+            </div>
+
+            <!-- LISTA -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                <h3 class="font-bold text-gray-700 mb-4">Detalle de Deudas</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs text-gray-400 uppercase border-b">
+                            <tr>
+                                <th class="pb-3">Banco</th>
+                                <th class="pb-3">Total</th>
+                                <th class="pb-3">Cuotas</th>
+                                <th class="pb-3">Mensual</th>
+                                <th class="pb-3">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaDeudas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let deudas = [];
+
+        function agregarDeuda() {
+            const banco = document.getElementById('banco').value;
+            const monto = parseFloat(document.getElementById('monto').value);
+            const cuotas = parseInt(document.getElementById('cuotas').value);
+            const tasa = parseFloat(document.getElementById('tasa').value) / 100;
+
+            if(!banco || !monto || !cuotas) return;
+
+            // Fórmula Sistema Francés: PMT = P * [ i(1+i)^n ] / [ (1+i)^n - 1 ]
+            const pmt = monto * (tasa * Math.pow(1 + tasa, cuotas)) / (Math.pow(1 + tasa, cuotas) - 1);
+
+            deudas.push({ banco, monto, cuotas, pmt });
+            renderizar();
+        }
+
+        function eliminarDeuda(index) {
+            deudas.splice(index, 1);
+            renderizar();
+        }
+
+        function renderizar() {
+            const tabla = document.getElementById('tablaDeudas');
+            tabla.innerHTML = '';
+            let totalD = 0;
+            let totalM = 0;
+
+            deudas.forEach((d, i) => {
+                totalD += d.monto;
+                totalM += d.pmt;
+                tabla.innerHTML += `
+                    <tr class="border-b last:border-0">
+                        <td class="py-4 font-bold text-gray-700">${d.banco}</td>
+                        <td class="py-4">S/ ${d.monto.toFixed(2)}</td>
+                        <td class="py-4">${d.cuotas}</td>
+                        <td class="py-4 text-indigo-600 font-bold">S/ ${d.pmt.toFixed(2)}</td>
+                        <td class="py-4">
+                            <button onclick="eliminarDeuda(${i})" class="text-red-500 hover:text-red-700">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('totalDeuda').textContent = 'S/ ' + totalD.toFixed(2);
+            document.getElementById('totalMensual').textContent = 'S/ ' + totalM.toFixed(2);
+        }
+    </script>
+</body>
+</html>
